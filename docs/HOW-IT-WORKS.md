@@ -53,16 +53,17 @@ src/
     scenes.ts          art for the rooftop and the room
     depths.ts          art for the metro, workshop, servers, board and core
     pixels.ts          small drawing helpers
-    sounds.ts          every sound, calculated in code, including his voice
+    sounds.ts          every sound except his voice, calculated in code
+    voice.ts           list of the recordings of his voice
     audio.ts           plays them; volume, on and off
     soundscape.ts      what each floor sounds like, and when
 ```
 
 ## Sound
 
-- **No audio files.** `sounds.ts` calculates each sound the first time it is needed, so sound adds nothing to download.
+- **Made in code.** `sounds.ts` calculates every sound except his voice, the first time it is needed.
 - **Off at first.** Browsers block sound until the visitor clicks, and many people browse in quiet places. The choice is remembered for the next visit.
-- **His voice** is a model of a man's throat and mouth: vocal cord pulses at about 90 to 145 Hz, shaped by average male vowel resonances.
+- **His voice** is 12 short recordings of one man, 43 KB in total, in `public/assets/game/voice/`. They are downloaded only when a visitor turns sound on. They come from [Voice Clip Pack - Male Adventurer RPG](https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg) by 2DPIXX, released under CC0 (free to use for anything). They were trimmed, and the shouts slowed a little to make them deeper.
 - **His movements** report moments such as `step`, `jump` and `crash` (`player.ts`). `hear` in `PlayerSprite.tsx` decides what each one sounds like. Nothing is heard while he is off the screen.
 - **Floors** each have a quiet background and timed sounds. Pictures and sounds share one clock, `sceneTime`, so the metro is heard exactly when it is seen.
 

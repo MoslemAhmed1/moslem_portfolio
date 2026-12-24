@@ -1,9 +1,7 @@
-// Every sound is calculated here, so there are no audio files to download.
+// Every sound except his voice is calculated here, so there is little to download.
 // Times are in seconds, pitches in hertz. Nothing is calculated until sound is turned on.
 
 export const RATE = 22050;
-/** Raises or lowers his whole voice. 1 is a light male voice, 0.8 a deep one. */
-const DEPTH = 0.84;
 
 type Curve = [time: number, value: number][];
 type Wave = (t: number) => number;
@@ -77,46 +75,6 @@ function loop(seconds: number, wave: Wave, peak: number) {
   return out.map((v) => (v / top) * peak);
 }
 
-interface Voice {
-  length: number;
-  /** Pitch of the voice. A grown man's is roughly 85 to 180. */
-  pitch: Curve;
-  /** The three resonances of the mouth, which decide the vowel. These are average male values. */
-  mouth: [Curve, Curve, Curve];
-  loud: Curve;
-  /** Air without voice, as in "h". */
-  breath: Curve;
-  /** Air between teeth and lip, as in "f". */
-  teeth?: Curve;
-}
-
-/** A man's voice: pulses from the vocal cords, shaped by the resonances of a throat and mouth. */
-function voice({ length, pitch, mouth, loud, breath, teeth }: Voice, peak: number) {
-  const [air, wobble] = [hiss(5), hiss(9)];
-  const throat = Array.from({ length: 5 }, ring);
-  const [soft, edge] = [low(2600), low(2500)];
-  let [p, before, drift] = [0, 0, 0];
-  return make(
-    length,
-    (t) => {
-      p += (along(pitch, t) * DEPTH * (1 + drift)) / RATE;
-      if (p >= 1) {
-        p -= 1;
-        drift = wobble() * 0.012; // no real voice is perfectly steady
-      }
-      const flow = p < 0.4 ? (1 - Math.cos((Math.PI * p) / 0.4)) / 2 : p < 0.56 ? Math.cos(((p - 0.4) / 0.16) * (Math.PI / 2)) : 0;
-      const push = flow - before;
-      before = flow;
-      const noise = air();
-      let v = soft(push * along(loud, t) + noise * 0.05 * along(breath, t));
-      const at = [...mouth.map((m) => along(m, t)), 3300, 3850];
-      at.forEach((hz, i) => (v = throat[i](v, hz, [75, 95, 150, 220, 280][i])));
-      return v + (teeth ? (noise - edge(noise)) * 0.05 * along(teeth, t) : 0);
-    },
-    peak,
-  );
-}
-
 const flat = (v: number): Curve => [[0, v]];
 
 /** Air rushing past. */
@@ -182,57 +140,6 @@ function hum(seconds: number, hz: number, air: number, cut: number, peak: number
 
 /** Each sound is calculated the first time it is played. The last number is its loudness, from 0 to 1. */
 export const SOUNDS = {
-  // His voice
-  hup: () =>
-    voice({
-      length: 0.25,
-      pitch: [[0, 118], [0.09, 148], [0.2, 112]],
-      mouth: [[[0, 620], [0.14, 640], [0.19, 320]], [[0, 1190], [0.14, 1190], [0.19, 900]], flat(2390)],
-      loud: [[0.03, 0], [0.06, 1], [0.14, 0.9], [0.19, 0]],
-      breath: [[0, 0], [0.015, 1], [0.05, 0.8], [0.08, 0.15], [0.18, 0.05], [0.2, 0.5], [0.24, 0]],
-    }, 0.5),
-  oof: () =>
-    voice({
-      length: 0.36,
-      pitch: [[0, 138], [0.05, 132], [0.2, 92]],
-      mouth: [[[0, 440], [0.08, 370], [0.2, 310]], [[0, 1020], [0.2, 850]], flat(2240)],
-      loud: [[0, 0], [0.015, 1], [0.12, 0.8], [0.2, 0]],
-      breath: [[0, 0.6], [0.1, 0.2], [0.2, 0.5], [0.33, 0]],
-      teeth: [[0.15, 0], [0.21, 1], [0.35, 0]],
-    }, 0.6),
-  whoa: () =>
-    voice({
-      length: 0.62,
-      pitch: [[0, 118], [0.2, 168], [0.38, 158], [0.6, 98]],
-      mouth: [[[0, 300], [0.12, 480], [0.32, 640], [0.6, 560]], [[0, 620], [0.12, 850], [0.32, 1120], [0.6, 980]], [[0, 2200], [0.3, 2420]]],
-      loud: [[0, 0], [0.05, 0.7], [0.2, 1], [0.45, 0.8], [0.61, 0]],
-      breath: [[0, 0.1], [0.5, 0.3], [0.62, 0]],
-    }, 0.5),
-  effort: () =>
-    voice({
-      length: 0.22,
-      pitch: [[0, 108], [0.07, 122], [0.2, 96]],
-      mouth: [[[0, 480], [0.1, 420], [0.2, 300]], flat(1150), flat(2300)],
-      loud: [[0, 0], [0.03, 1], [0.1, 0.8], [0.2, 0]],
-      breath: [[0, 0.4], [0.12, 0.2], [0.21, 0]],
-    }, 0.28),
-  hey: () =>
-    voice({
-      length: 0.42,
-      pitch: [[0, 122], [0.14, 156], [0.4, 108]],
-      mouth: [[[0, 550], [0.2, 530], [0.38, 390]], [[0, 1770], [0.2, 1840], [0.38, 2080]], [[0, 2490], [0.38, 2600]]],
-      loud: [[0.04, 0], [0.08, 1], [0.26, 0.85], [0.41, 0]],
-      breath: [[0, 0], [0.02, 1], [0.06, 0.8], [0.1, 0.12], [0.41, 0]],
-    }, 0.5),
-  yeah: () =>
-    voice({
-      length: 0.6,
-      pitch: [[0, 128], [0.16, 170], [0.34, 160], [0.58, 104]],
-      mouth: [[[0, 290], [0.12, 560], [0.35, 700], [0.6, 660]], [[0, 2200], [0.12, 1840], [0.35, 1250], [0.6, 1150]], [[0, 2900], [0.14, 2480]]],
-      loud: [[0, 0], [0.05, 0.7], [0.14, 1], [0.42, 0.8], [0.59, 0]],
-      breath: [[0, 0.1], [0.6, 0.15]],
-    }, 0.55),
-
   // His body
   step: () => thud(0.09, 165, 80, 1.6, 0.3),
   leap: () => rush(0.2, [[0, 420], [0.18, 1250]], [[0, 0], [0.05, 1], [0.2, 0]], 0.22),

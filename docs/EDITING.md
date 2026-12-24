@@ -140,7 +140,7 @@ To make the site load faster with a lighter image of him, see [faster-loading](f
 | To change | Edit |
 |---|---|
 | Volume of everything | `VOLUME` in `src/game/audio.ts` |
-| How deep his voice is | `DEPTH` in `src/game/sounds.ts`; lower is deeper |
+| His voice | the MP3 files in `public/assets/game/voice/`: `hup` (jump), `whoa` (fall), `oof` (hard landing), `effort` (climbing), `yeah` (reaching the end). Replace a file with your own under the same name, or add another take and raise its number in `src/game/voice.ts` |
 | Loudness of one sound | the last number of that sound in `src/game/sounds.ts`, from 0 to 1 |
 | What a movement sounds like | `hear` in `src/components/game/PlayerSprite.tsx`; delete a `play(...)` line to silence it |
 | A floor's background or timed sounds | `SOUNDSCAPES` in `src/game/soundscape.ts` |

@@ -1,11 +1,14 @@
 // Plays the sounds. Off until the visitor asks for it, and browsers only allow it after a click, tap or key.
 import { RATE, SOUNDS, type SoundName } from "./sounds";
+import { isVoice, takeUrl, VOICE, type VoiceName } from "./voice";
 
 const STORE = "sound";
 const VOLUME = 0.8;
 const listeners = new Set<() => void>();
 const buffers = new Map<SoundName, AudioBuffer>();
-const lastPlayed = new Map<SoundName, number>();
+const lastPlayed = new Map<SoundName | VoiceName, number>();
+/** Recordings that have arrived, by name. */
+const takes = new Map<VoiceName, AudioBuffer[]>();
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -23,6 +26,20 @@ let on = typeof window !== "undefined" && remembered();
 
 const ready = () => on && ctx?.state === "running";
 
+/** Downloads his voice, once sound is on. Until a recording arrives, that sound is skipped. */
+function loadVoice(to: AudioContext) {
+  for (const name of Object.keys(VOICE) as VoiceName[]) {
+    const list: AudioBuffer[] = [];
+    takes.set(name, list);
+    for (let take = 1; take <= VOICE[name]; take++)
+      fetch(takeUrl(name, take))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((data) => to.decodeAudioData(data))
+        .then((b) => list.push(b))
+        .catch(() => {});
+  }
+}
+
 /** Must be called from a click, tap or key press. */
 function wake() {
   if (!on || document.hidden) return;
@@ -32,6 +49,7 @@ function wake() {
     master.gain.value = VOLUME;
     // Keeps several sounds at once from distorting.
     master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    loadVoice(ctx);
   }
   if (ctx.state !== "running") return ctx.resume();
 }
@@ -60,15 +78,14 @@ export function watchSound(changed: () => void) {
 
 export const soundIsOn = () => on;
 
-export async function setSound(next: boolean) {
+export function setSound(next: boolean) {
   on = next;
   try {
     window.localStorage.setItem(STORE, next ? "on" : "off");
   } catch {}
   listeners.forEach((l) => l());
-  if (!next) return ctx?.suspend();
-  await wake();
-  play("hey");
+  if (next) wake();
+  else ctx?.suspend();
 }
 
 function buffer(name: SoundName) {
@@ -94,12 +111,13 @@ export interface PlayOptions {
   local?: boolean;
 }
 
-export function play(name: SoundName, { volume = 1, rate = 1, gap = 0, from = 0, local = false }: PlayOptions = {}) {
+export function play(name: SoundName | VoiceName, { volume = 1, rate = 1, gap = 0, from = 0, local = false }: PlayOptions = {}) {
   if (!ready() || !ctx || !master) return;
   const now = ctx.currentTime;
   if (now - (lastPlayed.get(name) ?? -Infinity) < gap) return;
-  const b = buffer(name);
-  if (from >= b.duration) return;
+  const list = isVoice(name) ? (takes.get(name) ?? []) : [buffer(name)];
+  const b = list[Math.floor(Math.random() * list.length)];
+  if (!b || from >= b.duration) return;
   lastPlayed.set(name, now);
   const source = ctx.createBufferSource();
   source.buffer = b;
