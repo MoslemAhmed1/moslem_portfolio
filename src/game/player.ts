@@ -1,5 +1,5 @@
-// Player movement. Scrolling only sets a goal (floor + x); the player gets there
-// with real physics, so stopping mid-scroll never freezes him in the air.
+// Player movement. The page only tells him which floor the visitor is on; he gets
+// there with real physics and never affects the scrolling.
 import { SLAB, type Floor, type View } from "./world";
 
 export const FRAME = { w: 50, h: 66, anchorX: 25, feet: 64, cols: 6, rows: 4 };
@@ -66,9 +66,16 @@ export class Player {
     this.mode = "ground";
   }
 
-  /** Drops in through the ceiling; used when the page jumps far away. */
-  private dropInto(floor: number) {
+  /** Catches up while nobody can see him: in through the ceiling, or up out of the hole. */
+  private catchUp(floor: number) {
     this.lost = 0;
+    const from = this.floors[floor + 1];
+    if (floor < this.floor && from) {
+      this.floor = floor + 1;
+      this.y = this.ground(floor) + 64;
+      return this.grab(from.ladderUp!);
+    }
+    this.floor = floor;
     this.x = this.floors[floor].spawn;
     this.y = floor * this.view.H;
     this.vx = this.vy = 0;
@@ -102,9 +109,10 @@ export class Player {
       this.party = 4;
     }
     if (this.curious !== null && this.still) this.dir = this.curious < this.x ? -1 : 1;
-    const away = Math.abs(this.y / this.view.H - (camera + 0.85));
-    this.lost = !this.manual && away > 0.9 ? this.lost + dt : 0;
-    if (!this.manual && (away > 1.3 || this.lost > 1.2)) this.dropInto(goal.floor);
+    const top = camera * this.view.H;
+    const hidden = this.y < top - 2 || this.y > top + this.view.H + FRAME.feet;
+    this.lost = hidden && !this.manual ? this.lost + dt : 0;
+    if (this.lost > 0.3) this.catchUp(goal.floor);
     // Small fixed steps keep jumps identical at any frame rate.
     for (let left = dt; left > 0; left -= 1 / 120) this.step(Math.min(left, 1 / 120), goal, keys);
   }
@@ -156,7 +164,7 @@ export class Player {
       return;
     }
     const dir = gap > 0 ? 1 : -1;
-    const hurry = goal.floor !== this.floor ? 230 : 0;
+    const hurry = goal.floor !== this.floor ? 260 : 0;
     const speed = Math.max(hurry, Math.min(190, Math.max(60, Math.abs(gap) * 2.4)));
     this.vx = dir * Math.min(speed, Math.abs(gap) / dt);
 

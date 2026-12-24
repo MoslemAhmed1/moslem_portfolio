@@ -3,10 +3,6 @@
 
 /** Thickness of the ground at the bottom of every floor. */
 export const SLAB = 34;
-/** Section height in viewports: HOLD of pinned running, then 1 of camera pan. */
-export const HOLD = 1.2;
-export const SECTION = HOLD + 1;
-
 export type Span = [number, number];
 
 /** An object the visitor can open. Scenes draw it and the page makes it clickable from the same numbers. */
@@ -38,12 +34,15 @@ export interface View {
   scale: number;
 }
 
-export function viewFor(width: number, height: number): View {
-  // Narrow screens may use quarter steps, which are still whole device pixels on most phones.
-  const fit = width / 236;
-  const scale = Math.max(1, Math.min(Math.round(height / 240), fit < 2 ? Math.floor(fit * 4) / 4 : Math.floor(fit)));
-  return { W: Math.ceil(width / scale), H: Math.ceil(height / scale), scale };
-}
+const viewAt = (width: number, height: number, scale: number): View => ({ W: Math.ceil(width / scale), H: Math.ceil(height / scale), scale });
+
+/** One floor fills the whole screen. */
+export const viewFor = (width: number, height: number) =>
+  viewAt(width, height, Math.max(2, Math.min(Math.round(height / 240), Math.floor(width / 236))));
+
+/** The small strip on phones. Quarter steps are still whole device pixels on most of them. */
+export const stageFor = (width: number, height: number) =>
+  viewAt(width, height, Math.max(1, Math.floor(Math.min(width / 236, height / 120) * 4) / 4));
 
 const box = (centre: number, w: number): Span => [centre - w / 2, centre + w / 2];
 

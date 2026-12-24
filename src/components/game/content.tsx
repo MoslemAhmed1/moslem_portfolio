@@ -13,6 +13,9 @@ import { drawRoom, drawRooftop, liveRoom, liveRooftop } from "@/game/scenes";
 
 export const BUTTON =
   "inline-block border-2 border-primary bg-accent-highlight px-4 py-2 font-bold text-primary hover:bg-surface focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-accent-primary";
+/** For the less important of two buttons. */
+export const QUIET =
+  "inline-block border-2 border-primary bg-surface px-4 py-2 font-bold text-primary hover:bg-accent-highlight focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-accent-primary";
 const LINK =
   "font-bold underline underline-offset-4 hover:bg-accent-highlight focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent-primary";
 
@@ -25,6 +28,8 @@ export interface SectionInfo {
   id: string;
   /** Short name for the menu. */
   name: string;
+  /** Heading, when it differs from the menu. */
+  title?: string;
   scene: Scene;
   /** Objects on this floor, by the ids used in floorsFor. */
   spots: Record<string, { label: string; href?: string }>;
@@ -32,11 +37,11 @@ export interface SectionInfo {
   all?: { label: string; page: string };
 }
 
-function Links({ title, repoUrl, demoUrl, big = false }: { title: string; repoUrl?: string; demoUrl?: string; big?: boolean }) {
+export function Links({ title, repoUrl, demoUrl, big = false }: { title: string; repoUrl?: string; demoUrl?: string; big?: boolean }) {
   if (!repoUrl && !demoUrl) return null;
   const style = big ? BUTTON : LINK;
   return (
-    <p className={`flex flex-wrap ${big ? "mt-6 gap-3" : "mt-1 gap-4"}`}>
+    <p className={`flex flex-wrap ${big ? "gap-3" : "mt-1 gap-4"}`}>
       {repoUrl && <a href={repoUrl} target="_blank" rel="noreferrer" className={style} aria-label={`${title} on GitHub`}>{big ? "View on GitHub" : "GitHub"}</a>}
       {demoUrl && <a href={demoUrl} target="_blank" rel="noreferrer" className={style} aria-label={`${title} live site`}>{big ? "Open the live site" : "Live site"}</a>}
     </p>
@@ -64,10 +69,10 @@ function Group({ name, children }: { name: string; children: ReactNode }) {
 }
 
 const Columns = ({ children }: { children: ReactNode }) => <div className="grid gap-8 md:grid-cols-2">{children}</div>;
-const Points = ({ items }: { items: string[] }) => (
+export const Points = ({ items }: { items: string[] }) => (
   <ul className="mt-4 list-disc space-y-2 pl-5">{items.map((p) => <li key={p}>{p}</li>)}</ul>
 );
-const Tags = ({ items }: { items: string[] }) => (
+export const Tags = ({ items }: { items: string[] }) => (
   <ul className="flex flex-wrap gap-2">{items.map((t) => <li key={t} className="border-2 border-primary bg-surface px-2 py-0.5 text-sm font-bold">{t}</li>)}</ul>
 );
 
@@ -77,7 +82,7 @@ function projectPage(p: Project, demo?: ReactNode): Page {
       <Tags items={p.tech} />
       <p className="mt-4 text-lg">{p.summary}</p>
       <Points items={p.points} />
-      <Links title={p.title} repoUrl={p.repoUrl} demoUrl={p.demoUrl} big />
+      <div className="mt-6"><Links title={p.title} repoUrl={p.repoUrl} demoUrl={p.demoUrl} big /></div>
     </div>
   );
   return {
@@ -98,7 +103,7 @@ const jobPage = (e: Experience): Page => ({
       <p className="-mt-4 mb-4 font-bold">{e.organization} · {e.period}</p>
       <p className="text-lg">{e.summary}</p>
       {e.points.length > 0 && <Points items={e.points} />}
-      <Links title={e.organization} repoUrl={e.repoUrl} big />
+      <div className="mt-6"><Links title={e.organization} repoUrl={e.repoUrl} big /></div>
     </>
   ),
 });
@@ -129,6 +134,9 @@ const allProjects: Page = {
     </Columns>
   ),
 };
+
+export const ABOUT =
+  "I like building things. When an idea comes to mind, I want to be able to make it real, whether that takes a backend service, ARM Assembly or a chip layout.";
 
 const DEMOS: Record<string, ReactNode> = { pathfinding: <PathfindingDemo />, gameboy: <PongDemo /> };
 
@@ -177,6 +185,8 @@ export const PAGES: Record<string, Page> = {
   "all-skills": skillPage("All skills", skills.map((s) => s.id)),
   ...Object.fromEntries([...softwareProjects, ...hardwareProjects].map((p) => [p.id, projectPage(p, DEMOS[p.id])])),
   "all-projects": allProjects,
+  "play-pong": { title: "Pong", content: DEMOS.gameboy },
+  "play-maze": { title: "Pathfinding", content: DEMOS.pathfinding },
 };
 
 export const SECTIONS: SectionInfo[] = [
@@ -184,6 +194,7 @@ export const SECTIONS: SectionInfo[] = [
   {
     id: "about",
     name: "About",
+    title: "About me",
     scene: { draw: drawRoom, live: liveRoom },
     spots: { laptop: { label: "About me" }, wardrobe: { label: "My education" } },
   },
@@ -204,6 +215,7 @@ export const SECTIONS: SectionInfo[] = [
   {
     id: "software",
     name: "Software",
+    title: "Software projects",
     scene: { draw: drawServers, live: liveServers },
     spots: { "os-scheduler": { label: "OS Scheduler" }, uniconnect: { label: "UniConnect" }, zeto: { label: "Zeto" }, pathfinding: { label: "Pathfinding" } },
     all: { label: "See all projects", page: "all-projects" },
@@ -211,6 +223,7 @@ export const SECTIONS: SectionInfo[] = [
   {
     id: "hardware",
     name: "Hardware",
+    title: "Hardware projects",
     scene: { draw: drawBoard, live: liveBoard },
     spots: {
       "convolution-accelerator": { label: "Accelerator" },
@@ -233,3 +246,6 @@ export const SECTIONS: SectionInfo[] = [
     },
   },
 ];
+
+/** Objects that lead straight to another page. */
+export const HREFS = Object.fromEntries(SECTIONS.flatMap((s) => Object.entries(s.spots).map(([id, spot]) => [id, spot.href])));

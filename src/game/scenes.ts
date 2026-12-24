@@ -75,7 +75,7 @@ function pot(c: Ctx, x: number, ground: number, leaf: string) {
 }
 
 /** Everything on the roof itself, in front of the river. */
-function rooftopFront(c: Ctx, W: number, g: number) {
+function rooftopFront(c: Ctx, W: number, g: number, floor: Floor) {
   // Parapet
   rect(c, 0, g - 12, W, 12, "#a8694f");
   for (let x = 0; x < W; x += 12) {
@@ -118,6 +118,16 @@ function rooftopFront(c: Ctx, W: number, g: number) {
   for (let i = 0; i < 8; i++) rect(c, d + 3 + i, g - 22 - Math.floor(i / 2), 1, 1, "#57384a");
   rect(c, d + 10, g - 27, 3, 3, "#57384a");
   pot(c, Math.round(W * 0.2), g, "#5f8f6c");
+
+  // Obstacle: air-conditioning unit
+  const [o0, o1] = floor.obstacle!.span;
+  const oh = floor.obstacle!.height;
+  rect(c, o0, g - oh, o1 - o0, oh, "#e6ddd0");
+  rect(c, o0, g - oh, o1 - o0, 1, "#fbf3e4");
+  rect(c, o1 - 5, g - oh, 5, oh, "#b9aca8");
+  disc(c, o0 + 9, g - Math.round(oh / 2), 6, "#5b4a5c");
+  disc(c, o0 + 9, g - Math.round(oh / 2), 2, "#a89aa0");
+  rect(c, o0 + 3, g - Math.round(oh / 2), 13, 1, "#8d7f8a");
 }
 
 export function drawRooftop(c: Ctx, W: number, H: number, floor: Floor) {
@@ -160,19 +170,8 @@ export function drawRooftop(c: Ctx, W: number, H: number, floor: Floor) {
   }
   for (let y = horizon + 4; y < horizon + 26; y += 2) rect(c, sun - 9 + ((y * 7) % 5), y, 16, 1, "#f5b983");
 
-  rooftopFront(c, W, g);
+  rooftopFront(c, W, g, floor);
   slab(c, W, H, floor, ["#cf8a62", "#efb083"], ["#6b3f3d", "#94573f", "#a8694f"]);
-
-  // Obstacle: air-conditioning unit
-  const [o0, o1] = floor.obstacle!.span;
-  const oh = floor.obstacle!.height;
-  rect(c, o0, g - oh, o1 - o0, oh, "#e6ddd0");
-  rect(c, o0, g - oh, o1 - o0, 1, "#fbf3e4");
-  rect(c, o1 - 5, g - oh, 5, oh, "#b9aca8");
-  disc(c, o0 + 9, g - Math.round(oh / 2), 6, "#5b4a5c");
-  disc(c, o0 + 9, g - Math.round(oh / 2), 2, "#a89aa0");
-  rect(c, o0 + 3, g - Math.round(oh / 2), 13, 1, "#8d7f8a");
-
 }
 
 function drawWindow(c: Ctx, centre: number, g: number) {
@@ -321,13 +320,13 @@ export function drawRoom(c: Ctx, W: number, H: number, floor: Floor) {
   if (floor.ladderUp !== undefined) ladder(c, floor.ladderUp, 0, g);
 }
 
-export function liveRooftop(c: Ctx, W: number, H: number, _floor: Floor, t: number) {
+export function liveRooftop(c: Ctx, W: number, H: number, floor: Floor, t: number) {
   const g = H - SLAB;
   const horizon = g - 34;
   // Boats drift along the river, behind the things on the roof.
   for (const [start, speed, y] of [[0.27, 2.2, 13], [0.74, -1.5, 9]] as const)
     felucca(c, Math.round(((((W * start + t * speed + 20) % (W + 40)) + W + 40) % (W + 40)) - 20), horizon + y);
-  rooftopFront(c, W, g);
+  rooftopFront(c, W, g, floor);
   const rnd = seeded(31);
   for (let i = 0; i < W / 22; i++) {
     const [x, y, phase] = [rnd() * W, rnd() * horizon * 0.3, rnd() * 9];
