@@ -43,6 +43,8 @@ src/
     SpotButton.tsx     the clickable label and frame around an object
     PlayerSprite.tsx   draws the character and reads the keyboard
     usePageScroll.ts   one wheel turn or swipe = one floor
+    SoundButton.tsx    turns sound on and off
+    useSceneSound.ts   plays the current floor's sounds in time with its picture
     PongDemo.tsx, PathfindingDemo.tsx   the two playable demos
   game/                the drawing and movement, without React
     world.ts           sizes and positions of floors, holes and objects
@@ -51,7 +53,18 @@ src/
     scenes.ts          art for the rooftop and the room
     depths.ts          art for the metro, workshop, servers, board and core
     pixels.ts          small drawing helpers
+    sounds.ts          every sound, calculated in code, including his voice
+    audio.ts           plays them; volume, on and off
+    soundscape.ts      what each floor sounds like, and when
 ```
+
+## Sound
+
+- **No audio files.** `sounds.ts` calculates each sound the first time it is needed, so sound adds nothing to download.
+- **Off at first.** Browsers block sound until the visitor clicks, and many people browse in quiet places. The choice is remembered for the next visit.
+- **His voice** is a model of a man's throat and mouth: vocal cord pulses at about 90 to 145 Hz, shaped by average male vowel resonances.
+- **His movements** report moments such as `step`, `jump` and `crash` (`player.ts`). `hear` in `PlayerSprite.tsx` decides what each one sounds like. Nothing is heard while he is off the screen.
+- **Floors** each have a quiet background and timed sounds. Pictures and sounds share one clock, `sceneTime`, so the metro is heard exactly when it is seen.
 
 ## How it works
 

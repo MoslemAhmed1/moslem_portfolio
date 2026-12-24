@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { play } from "@/game/audio";
 
 const W = 160;
 const H = 100;
@@ -22,6 +23,8 @@ export default function PongDemo() {
     let score = [0, 0];
     let ball = { x: W / 2, y: H / 2, vx: 62, vy: 34 };
 
+    // Quiet while it plays by itself.
+    const beep = (name: "paddle" | "wall" | "point" | "miss") => mine && play(name);
     const clamp = (y: number) => Math.max(PADDLE / 2, Math.min(H - PADDLE / 2, y));
     const serve = (dir: number) => (ball = { x: W / 2, y: 20 + Math.random() * 60, vx: 62 * dir, vy: Math.random() > 0.5 ? 34 : -34 });
     const move = (e: PointerEvent) => {
@@ -57,16 +60,27 @@ export default function PongDemo() {
       right = chase(right, ball.vx > 0 ? 44 : 15);
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
-      if ((ball.y < 2 && ball.vy < 0) || (ball.y > H - 2 && ball.vy > 0)) ball.vy *= -1;
+      if ((ball.y < 2 && ball.vy < 0) || (ball.y > H - 2 && ball.vy > 0)) {
+        ball.vy *= -1;
+        beep("wall");
+      }
       const hit = (paddle: number) => Math.abs(ball.y - paddle) < PADDLE / 2 + 2;
-      if (ball.vx < 0 && ball.x < 11 && ball.x > 4 && hit(left)) ball = { ...ball, vx: Math.min(120, -ball.vx * 1.05), vy: (ball.y - left) * 5 };
-      if (ball.vx > 0 && ball.x > W - 11 && ball.x < W - 4 && hit(right)) ball = { ...ball, vx: Math.max(-120, -ball.vx * 1.05), vy: (ball.y - right) * 5 };
+      if (ball.vx < 0 && ball.x < 11 && ball.x > 4 && hit(left)) {
+        ball = { ...ball, vx: Math.min(120, -ball.vx * 1.05), vy: (ball.y - left) * 5 };
+        beep("paddle");
+      }
+      if (ball.vx > 0 && ball.x > W - 11 && ball.x < W - 4 && hit(right)) {
+        ball = { ...ball, vx: Math.max(-120, -ball.vx * 1.05), vy: (ball.y - right) * 5 };
+        beep("paddle");
+      }
       if (ball.x < -4) {
         score = [score[0], (score[1] + 1) % 10];
         serve(1);
+        beep("miss");
       } else if (ball.x > W + 4) {
         score = [(score[0] + 1) % 10, score[1]];
         serve(-1);
+        beep("point");
       }
       draw();
     };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { play } from "@/game/audio";
 
 const COLS = 31;
 const ROWS = 17;
@@ -110,7 +111,9 @@ export default function PathfindingDemo() {
     timer.current = setInterval(() => {
       for (let n = 0; n < 2 && k < steps.length; n++, k++) paint(...steps[k]);
       ends();
-      if (k >= steps.length) finish();
+      if (k < steps.length) return;
+      finish();
+      play("point");
     }, 24);
   }, []);
 

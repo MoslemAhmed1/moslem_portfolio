@@ -23,6 +23,9 @@ export interface Keys {
   jump: boolean;
 }
 
+/** Moments that make a sound. */
+export type Moment = "step" | "jump" | "hop" | "fall" | "land" | "crash" | "rung" | "cheer";
+
 export class Player {
   x = 0;
   y = 0;
@@ -44,6 +47,9 @@ export class Player {
   /** Seconds spent out of sight while the page waits on another floor. */
   private lost = 0;
   private celebrated = false;
+  private falling = false;
+  /** What happened during the last update. */
+  readonly moments: Moment[] = [];
 
   constructor(
     private view: View,
@@ -93,13 +99,15 @@ export class Player {
     return this.ground(floor) - (x > a - 5 && x < b + 5 ? f.obstacle.height : 0);
   }
 
-  private launch(vy: number, landingX: number) {
+  private launch(vy: number, landingX: number, moment: Moment = "jump") {
+    this.moments.push(moment);
     this.vy = -vy;
     this.vx = ((landingX - this.x) * GRAVITY) / (2 * vy);
     this.mode = "air";
   }
 
   update(dt: number, goal: Goal, keys: Keys, camera: number) {
+    this.moments.length = 0;
     this.clock += dt;
     this.landed = Math.max(0, this.landed - dt);
     this.party = Math.max(0, this.party - dt);
@@ -108,6 +116,7 @@ export class Player {
     if (!arrived) this.celebrated = false;
     else if (!this.celebrated && this.vx === 0 && Math.abs(this.x - this.floors[last].end) < 24) {
       this.celebrated = true;
+      this.moments.push("cheer");
       this.party = 4;
     }
     if (this.curious !== null && this.still) this.dir = this.curious < this.x ? -1 : 1;
@@ -144,6 +153,7 @@ export class Player {
       return this.grab(ladder);
     }
     if (keys.jump) {
+      this.moments.push("jump");
       this.vy = -JUMP;
       this.mode = "air";
       keys.jump = false;
@@ -187,7 +197,7 @@ export class Player {
 
     if (down) {
       const lip = dir > 0 ? f.hole![0] : f.hole![1];
-      if ((lip - this.x) * dir < 8) this.launch(170, target);
+      if ((lip - this.x) * dir < 8) this.launch(170, target, "hop");
     }
   }
 
@@ -195,6 +205,7 @@ export class Player {
     this.x = x;
     this.vx = this.vy = 0;
     this.dir = 1;
+    this.falling = false;
     this.mode = "climb";
   }
 
@@ -207,21 +218,28 @@ export class Player {
     }
     if (this.manual && keys.down && !goingUp) {
       this.y = Math.min(this.ground(this.floor), this.y + CLIMB * dt);
-      this.stride += CLIMB * dt;
+      this.cover(CLIMB * dt, 18, "rung");
       if (this.y === this.ground(this.floor)) this.mode = "ground";
       return;
     }
     if (!goingUp) return;
     const speed = this.manual ? CLIMB : 190;
     this.y -= speed * dt;
-    this.stride += speed * dt;
+    this.cover(speed * dt, 18, "rung");
     const above = this.floor - 1;
     if (this.y > this.ground(above)) return;
     // Hop off the ladder onto the side nearest the middle of the floor.
     const [a, b] = this.floors[above].hole!;
     this.floor = above;
     this.y = this.ground(above) - 1;
-    this.launch(150, (a + b) / 2 > this.view.W / 2 ? a - 14 : b + 14);
+    this.launch(150, (a + b) / 2 > this.view.W / 2 ? a - 14 : b + 14, "hop");
+  }
+
+  /** Adds to the distance covered, which moves his legs. Every `length` of it makes a sound. */
+  private cover(distance: number, length: number, moment: Moment) {
+    const before = Math.floor(this.stride / length);
+    this.stride += distance;
+    if (Math.floor(this.stride / length) !== before) this.moments.push(moment);
   }
 
   private move(dt: number) {
@@ -241,7 +259,9 @@ export class Player {
     );
     const wall = this.surface(below, next);
     if (wall !== null && this.y > wall + 1 && depth < 0) next = this.x;
-    this.stride += Math.abs(next - this.x);
+    // A foot comes down twice in every six running drawings.
+    if (this.mode === "ground") this.cover(Math.abs(next - this.x), 33, "step");
+    else this.stride += Math.abs(next - this.x);
     this.x = next;
 
     const surface = this.surface(below, this.x);
@@ -252,11 +272,17 @@ export class Player {
       } else this.y = surface;
       return;
     }
+    if (depth >= 0 && this.vy > 0 && !this.falling) {
+      this.falling = true;
+      this.moments.push("fall");
+    }
     const before = this.y;
     this.vy = Math.min(420, this.vy + GRAVITY * dt);
     this.y += this.vy * dt;
     if (surface !== null && this.vy >= 0 && before <= surface + 1 && this.y >= surface) {
       this.landed = this.vy > 260 ? 0.14 : 0;
+      if (this.vy > 60) this.moments.push(this.vy > 330 ? "crash" : "land");
+      this.falling = false;
       this.y = surface;
       this.vx = this.vy = 0;
       this.mode = "ground";

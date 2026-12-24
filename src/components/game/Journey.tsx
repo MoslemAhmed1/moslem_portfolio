@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { BUTTON, PAGES, SECTIONS } from "@/components/game/content";
 import Floors from "@/components/game/Floors";
 import Phone from "@/components/game/Phone";
+import SoundButton from "@/components/game/SoundButton";
 import { goToSection, sectionAt } from "@/components/game/usePageScroll";
+import { useSceneSound } from "@/components/game/useSceneSound";
 import { profile } from "@/data/profile";
+import { play } from "@/game/audio";
 
 // Keep in step with the class on Phone below.
 const ROOMY = "(min-width: 900px) and (min-height: 500px)";
@@ -32,7 +35,10 @@ export default function Journey() {
     return () => el.removeEventListener("scroll", onScroll);
   }, [roomy]);
 
+  useSceneSound(SECTIONS[current].id);
+
   const show = useCallback((page: string) => {
+    play(page === "wardrobe" ? "wardrobe" : "open");
     setOpen(page);
     dialog.current?.showModal();
   }, []);
@@ -42,7 +48,7 @@ export default function Journey() {
   return (
     <div className="flex h-dvh flex-col bg-sunset">
       <header className={`${roomy ? "fixed inset-x-0 top-0" : "relative shrink-0"} z-40 flex h-14 items-center justify-between gap-3 border-b-4 border-primary bg-card px-4 text-primary sm:px-10`}>
-        <span className="hidden font-pixel text-lg sm:block">{profile.name}</span>
+        <span className="hidden whitespace-nowrap font-pixel text-lg sm:block">{profile.name}</span>
         <nav aria-label="Sections">
           <ul className="hidden gap-5 font-bold lg:flex">
             {SECTIONS.map((s, i) => (
@@ -67,9 +73,12 @@ export default function Journey() {
             {SECTIONS.map((s, i) => <option key={s.id} value={i}>{s.name}</option>)}
           </select>
         </nav>
-        <a href={profile.cv} target="_blank" rel="noreferrer" className="border-2 border-primary bg-accent-highlight px-3 py-1.5 font-bold hover:bg-surface focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent-primary">
-          View CV
-        </a>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <SoundButton />
+          <a href={profile.cv} target="_blank" rel="noreferrer" className="whitespace-nowrap border-2 border-primary bg-accent-highlight px-3 py-1.5 font-bold hover:bg-surface focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent-primary">
+            View CV
+          </a>
+        </div>
       </header>
 
       {roomy ? (
@@ -85,7 +94,11 @@ export default function Journey() {
       <dialog
         ref={dialog}
         aria-labelledby="page-title"
-        onClose={(e) => !e.currentTarget.open && setOpen(null)}
+        onClose={(e) => {
+          if (e.currentTarget.open) return;
+          play("close");
+          setOpen(null);
+        }}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className={`overscroll-contain border-4 border-primary bg-card p-0 text-primary backdrop:bg-base/70 ${page?.sheet ? "mx-auto mb-0 mt-auto h-[84dvh] max-h-none w-full max-w-2xl" : "m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))]"}`}
       >

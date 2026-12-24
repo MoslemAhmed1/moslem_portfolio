@@ -74,7 +74,7 @@ export default function Floors({ main, onOpen }: FloorsProps) {
         <h1 id="welcome-title" className="font-pixel text-4xl leading-tight">{profile.name}</h1>
         <p className="mt-2 text-lg font-bold">{profile.role}</p>
         <p>{profile.study}</p>
-        <p className="mt-3 text-sm font-bold">Scroll to visit each floor. To play, use ← → to run and Space or ↑ to jump. Holes and ladders lead to the other floors.</p>
+        <p className="mt-3 text-sm font-bold">Scroll to visit each floor. To play, use ← → to run and Space or ↑ to jump. Holes and ladders lead to the other floors. Sound is off until you turn it on at the top.</p>
       </>
     ),
     about: <p>{ABOUT}</p>,

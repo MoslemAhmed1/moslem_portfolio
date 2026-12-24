@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FRAME, Player, type Keys } from "@/game/player";
+import { play } from "@/game/audio";
+import { FRAME, Player, type Keys, type Moment } from "@/game/player";
 import { PLAYER_IMAGE } from "@/game/sprite";
 import type { Floor, Spot, View } from "@/game/world";
 
@@ -40,6 +41,36 @@ const KEYS: Record<string, keyof Keys> = {
   Space: "jump",
 };
 const REACH = 30;
+/** How footsteps sound on each floor: brick, wood, stone, concrete, metal, board, chip. */
+const GROUND = [1, 0.8, 1.05, 0.92, 1.25, 1.1, 1.3];
+
+/** His voice is used sparingly, and never twice at exactly the same pitch. */
+function hear(moment: Moment, floor: number) {
+  const vary = (by: number) => 1 + (Math.random() * 2 - 1) * by;
+  const say = { rate: vary(0.05) };
+  switch (moment) {
+    case "step":
+      return play("step", { rate: (GROUND[floor] ?? 1) * vary(0.08), volume: 0.7 });
+    case "jump":
+      play("leap");
+      return play("hup", say);
+    case "hop":
+      return play("leap", { volume: 0.7 });
+    case "fall":
+      play("fall");
+      return play("whoa", { ...say, gap: 6 });
+    case "land":
+      return play("land", { rate: vary(0.06) });
+    case "crash":
+      play("crash");
+      return play("oof", { ...say, gap: 1.5 });
+    case "rung":
+      play("rung", { rate: vary(0.05) });
+      return play("effort", { ...say, gap: 1.1 });
+    case "cheer":
+      return play("yeah", say);
+  }
+}
 
 /**
  * Must sit inside the element that holds the floors, so that scrolling moves him
@@ -116,6 +147,9 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
         const before = player.floor;
         player.update(dt, goal, keys, camera);
         if (player.manual && player.floor !== before) onDrive?.(player.floor);
+        // Nothing is heard while he is out of sight.
+        const top = camera * view.H;
+        if (player.y > top && player.y - FRAME.feet < top + view.H) player.moments.forEach((m) => hear(m, player.floor));
       }
 
       if (!moved && (player.floor > 0 || Math.abs(player.x - floors[0].spawn) > 3)) {

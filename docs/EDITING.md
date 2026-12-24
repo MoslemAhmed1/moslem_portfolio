@@ -135,6 +135,19 @@ His speed and jump are at the top of `src/game/player.ts` (`WALK`, `JUMP`, `CLIM
 
 To make the site load faster with a lighter image of him, see [faster-loading](faster-loading/README.md).
 
+## Sound
+
+| To change | Edit |
+|---|---|
+| Volume of everything | `VOLUME` in `src/game/audio.ts` |
+| How deep his voice is | `DEPTH` in `src/game/sounds.ts`; lower is deeper |
+| Loudness of one sound | the last number of that sound in `src/game/sounds.ts`, from 0 to 1 |
+| What a movement sounds like | `hear` in `src/components/game/PlayerSprite.tsx`; delete a `play(...)` line to silence it |
+| A floor's background or timed sounds | `SOUNDSCAPES` in `src/game/soundscape.ts` |
+| The metro's timetable | `METRO` in `src/game/soundscape.ts`; the picture follows it |
+
+A new section is silent until you add its id to `SOUNDSCAPES`.
+
 ## If something breaks
 
 - **The page is blank after adding or removing an object:** the `id` is missing or spelled differently in `world.ts` or `content.tsx`.

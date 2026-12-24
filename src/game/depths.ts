@@ -1,5 +1,6 @@
 // The lower floors: metro, workshop, server room, circuit board and chip core.
 // Same rules as scenes.ts: `draw…` is the still scene, `live…` the moving parts.
+import { METRO } from "./soundscape";
 import { disc, glyph, ladder, opening, rect, seeded, slab, type Ctx } from "./pixels";
 import { SLAB, type Floor, type Spot } from "./world";
 
@@ -89,15 +90,15 @@ export function drawMetro(c: Ctx, W: number, H: number, floor: Floor) {
 export function liveMetro(c: Ctx, W: number, H: number, floor: Floor, t: number) {
   const g = H - SLAB;
   // A train arrives, waits with its doors open, then leaves.
-  const cycle = t % 18;
+  const cycle = t % METRO.every;
   const ease = (v: number) => v * v;
   const travel = W + 60;
   let x: number | null = null;
-  if (cycle < 3) x = -travel * ease(1 - cycle / 3);
-  else if (cycle < 10) x = 0;
-  else if (cycle < 13) x = travel * ease((cycle - 10) / 3);
+  if (cycle < METRO.stopped) x = -travel * ease(1 - cycle / METRO.stopped);
+  else if (cycle < METRO.leaves) x = 0;
+  else if (cycle < METRO.gone) x = travel * ease((cycle - METRO.leaves) / (METRO.gone - METRO.leaves));
   if (x === null) return;
-  const open = cycle > 3.6 && cycle < 9.2;
+  const open = cycle > METRO.open && cycle < METRO.close;
   const car = 104;
   for (let n = -1; n * car < W + 20; n++) {
     const l = Math.round(x + n * car);

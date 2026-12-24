@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Ctx } from "@/game/pixels";
+import { sceneTime, STILL } from "@/game/soundscape";
 import type { Floor, View } from "@/game/world";
 
 export interface Scene {
@@ -17,8 +18,6 @@ interface SceneCanvasProps {
 }
 
 const FRAME_MS = 80;
-/** The moment shown when the visitor prefers no motion; the metro train is in the station. */
-const STILL = 5;
 
 export default function SceneCanvas({ view, floor, scene }: SceneCanvasProps) {
   const still = useRef<HTMLCanvasElement>(null);
@@ -39,6 +38,7 @@ export default function SceneCanvas({ view, floor, scene }: SceneCanvasProps) {
       paint(STILL);
     };
 
+    // STILL is the picture for visitors who prefer no motion.
     const paint = (t: number) => {
       cb.clearRect(0, 0, W, H);
       scene.live(cb, W, H, floor, t);
@@ -47,10 +47,9 @@ export default function SceneCanvas({ view, floor, scene }: SceneCanvasProps) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const start = performance.now() - STILL * 1000;
     const update = () => {
       const run = visible && !document.hidden && !calm.matches;
-      if (run && !timer) timer = setInterval(() => paint((performance.now() - start) / 1000), FRAME_MS);
+      if (run && !timer) timer = setInterval(() => paint(sceneTime()), FRAME_MS);
       if (!run && timer) {
         clearInterval(timer);
         timer = undefined;
