@@ -9,13 +9,15 @@ export interface Follow {
   camera: number;
   /** The floor the visitor is looking at. */
   floor: number;
+  /** Where he should wait on that floor. Left out, he walks to its end. */
+  x?: number;
 }
 
 interface PlayerSpriteProps {
   view: View;
   floors: Floor[];
-  /** Asked once per frame where the visitor is. `dt` is in seconds. */
-  follow: (dt: number) => Follow;
+  /** Asked once per frame where the visitor is. `dt` is in seconds, `x` is where he is. */
+  follow: (dt: number, x: number) => Follow;
   /** Called when the player leaves the starting point for the first time. */
   onFirstMove?: () => void;
   /** Called when the player starts or stops standing next to an object. */
@@ -58,7 +60,7 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
     let tabbing = false;
     let raf = 0;
     let last = performance.now();
-    let asked = follow(0).floor;
+    let asked = follow(0, floors[0].spawn).floor;
 
     const release = () => {
       player.manual = false;
@@ -99,14 +101,14 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const { camera, floor } = follow(dt);
+      const { camera, floor, x: stop } = follow(dt, player.x);
       if (floor !== asked) {
         asked = floor;
         // The visitor moved the page, so he follows again.
         if (floor !== player.floor) release();
       }
       const home = floor === 0 && !moved;
-      const goal = { floor, x: home ? floors[0].spawn : floors[floor].end };
+      const goal = { floor, x: stop ?? (home ? floors[0].spawn : floors[floor].end) };
 
       if (calm.matches) player.place(goal);
       else {
