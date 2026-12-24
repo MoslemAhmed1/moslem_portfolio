@@ -18,3 +18,8 @@ Then open http://localhost:3000.
 - `src/data/`: all the content (profile, experience, skills, projects)
 - `src/components/game/`: the page, the character and the popups
 - `src/game/`: movement, floor layouts and scene art
+
+## Guides
+
+- [How it works](docs/HOW-IT-WORKS.md): the stack, the folders and how the parts fit together
+- [Editing guide](docs/EDITING.md): how to change the content, and how to add or remove parts

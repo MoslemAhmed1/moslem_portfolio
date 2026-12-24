@@ -32,6 +32,8 @@ const KEYS: Record<string, keyof Keys> = {
   KeyD: "right",
   ArrowUp: "up",
   KeyW: "up",
+  ArrowDown: "down",
+  KeyS: "down",
   Space: "jump",
 };
 const REACH = 30;
@@ -49,27 +51,39 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const player = new Player(view, floors);
-    const keys: Keys = { left: false, right: false, up: false, jump: false };
+    const keys: Keys = { left: false, right: false, up: false, down: false, jump: false };
     let near: string | null = null;
     let moved = false;
+    /** The visitor is moving between buttons with Tab, so Space must press them. */
+    let tabbing = false;
     let raf = 0;
     let last = performance.now();
     let asked = follow(0).floor;
 
     const release = () => {
       player.manual = false;
-      keys.left = keys.right = keys.up = keys.jump = false;
+      keys.left = keys.right = keys.up = keys.down = keys.jump = false;
+    };
+    const onPointer = () => {
+      tabbing = false;
     };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Tab") tabbing = true;
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
-      const onControl = e.target instanceof Element && e.target.closest("a, button, input, textarea, select") !== null;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
+      const onControl = e.target instanceof Element && e.target.closest("a, button") !== null;
       if (e.code === "KeyE" && near && !e.repeat && !onControl) return onInteract?.(near);
       const key = KEYS[e.code];
       if (!key || calm.matches) return;
-      // Space and Up keep their normal page meaning until the player is being driven.
-      const starts = key === "left" || key === "right";
-      if (!starts && (!player.manual || onControl)) return;
+      if (key === "jump" && onControl) {
+        if (tabbing) return;
+        // A button that was clicked earlier must not be pressed again by a jump.
+        (document.activeElement as HTMLElement).blur();
+      }
+      // These keys never scroll the page. Only walking onto another floor does.
       e.preventDefault();
+      // While he is still on his way to this floor he cannot be steered.
+      if (!player.manual && player.floor !== asked) return;
       player.manual = true;
       if (key !== "jump") keys[key] = true;
       // Up climbs while held, but only a fresh press jumps.
@@ -126,12 +140,14 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
     if (onDrive) {
       window.addEventListener("keydown", onKeyDown);
       window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("pointerdown", onPointer);
       window.addEventListener("blur", release);
     }
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("blur", release);
     };
   }, [view, floors, follow, onFirstMove, onNear, onInteract, onDrive]);

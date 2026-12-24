@@ -17,9 +17,10 @@ export function goToSection(main: HTMLElement, index: number) {
 const MOVE_MS = 650;
 
 /**
- * One turn of the wheel, one swipe on the trackpad or one key press moves one
- * floor. Used where every section is exactly one screen tall. Touch screens use
- * CSS scroll snapping instead.
+ * One turn of the wheel, one swipe on the trackpad or one press of Page Up or
+ * Page Down moves one floor. The arrow keys and Space belong to the character.
+ * Used where every section is exactly one screen tall. Touch screens use CSS
+ * scroll snapping instead.
  */
 export function usePageScroll(main: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -27,6 +28,7 @@ export function usePageScroll(main: RefObject<HTMLElement | null>) {
     if (!el) return;
     const count = el.querySelectorAll(":scope > section").length;
     const touch = window.matchMedia("(pointer: coarse)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let target = sectionAt(el);
     let busyUntil = 0;
     let lastWheel = 0;
@@ -57,8 +59,13 @@ export function usePageScroll(main: RefObject<HTMLElement | null>) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
       if (e.target instanceof Element && e.target.closest("select, input, textarea")) return;
       const onButton = e.target instanceof Element && e.target.closest("a, button") !== null;
-      const steps: Record<string, number> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, Home: -count, End: count };
-      const step = e.code === "Space" && !onButton ? (e.shiftKey ? -1 : 1) : steps[e.code];
+      const steps: Record<string, number> = { PageDown: 1, PageUp: -1, Home: -count, End: count };
+      // He stands still for visitors who prefer no motion, so there these keys move the page.
+      if (calm.matches) {
+        Object.assign(steps, { ArrowDown: 1, ArrowUp: -1 });
+        if (!onButton) steps.Space = e.shiftKey ? -1 : 1;
+      }
+      const step = steps[e.code];
       if (!step) return;
       e.preventDefault();
       if (!e.repeat || performance.now() >= busyUntil) move(step);

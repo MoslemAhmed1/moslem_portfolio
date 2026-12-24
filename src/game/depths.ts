@@ -27,10 +27,13 @@ const STOPS: Record<string, { color: string; icon: string[] }> = {
   efinance: { color: "#d9775c", icon: [".......#", ".....#.#", "...#.#.#", ".#.#.#.#", ".#.#.#.#", "########"] },
 };
 
+/** For a job without a sign of its own yet. */
+const PLAIN_STOP = { color: "#9db7e0", icon: ["..####..", "..#..#..", "########", "#......#", "########", "#......#", "########"] };
+
 /** Station signs, one per job. */
 function stops(c: Ctx, floor: Floor, g: number) {
   for (const [id, s] of spotList(floor)) {
-    const { color, icon } = STOPS[id];
+    const { color, icon } = STOPS[id] ?? PLAIN_STOP;
     const l = Math.round(s.x - s.w / 2) + 2;
     const w = s.w - 4;
     rect(c, l + 3, g - 14, 2, 14, "#3a3345");
@@ -514,6 +517,9 @@ const CONTACT: Record<string, string[]> = {
   cv: ["#######..", "#....###.", "#.##.#.##", "#......##", "#.####..#", "#.......#", "#.####..#", "#########"],
 };
 
+/** For a link without a picture of its own yet. */
+const PLAIN_LINK = ["..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####.."];
+
 const corePlace = (W: number, g: number) => ({ x: Math.round(W * 0.42), y: g - 104 });
 
 export function drawCore(c: Ctx, W: number, H: number, floor: Floor) {
@@ -545,7 +551,7 @@ export function drawCore(c: Ctx, W: number, H: number, floor: Floor) {
     rect(c, l + 2, g - 3, w - 4, 3, "#55528a");
     rect(c, l, g - 36, w, 24, "#55528a");
     rect(c, l + 1, g - 35, w - 2, 22, "#14142a");
-    glyph(c, s.x, g - 29, CONTACT[id], "#f2cc8f");
+    glyph(c, s.x, g - 29, CONTACT[id] ?? PLAIN_LINK, "#f2cc8f");
   }
   finish(c, W, H, floor, ["#55528a", "#f2cc8f"], ["#101022", "#1d1d3a", "#2a2a50"]);
 }

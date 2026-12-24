@@ -19,6 +19,7 @@ export interface Keys {
   left: boolean;
   right: boolean;
   up: boolean;
+  down: boolean;
   jump: boolean;
 }
 
@@ -39,6 +40,7 @@ export class Player {
   private clock = 0;
   private stride = 0;
   private landed = 0;
+  private ducking = false;
   /** Seconds spent out of sight while the page waits on another floor. */
   private lost = 0;
   private celebrated = false;
@@ -118,6 +120,7 @@ export class Player {
   }
 
   private step(dt: number, goal: Goal, keys: Keys) {
+    this.ducking = false;
     if (this.mode === "climb") return this.climb(dt, goal, keys);
     if (this.mode === "ground") {
       if (this.manual) this.drive(keys);
@@ -134,6 +137,7 @@ export class Player {
   private drive(keys: Keys) {
     const push = Number(keys.right) - Number(keys.left);
     this.vx = push * WALK;
+    this.ducking = keys.down && !push;
     const ladder = this.floors[this.floor].ladderUp;
     if (keys.up && ladder !== undefined && Math.abs(this.x - ladder) < 14) {
       keys.jump = false;
@@ -196,8 +200,15 @@ export class Player {
 
   private climb(dt: number, goal: Goal, keys: Keys) {
     const goingUp = this.manual ? keys.up : goal.floor < this.floor;
-    if (this.manual ? keys.left || keys.right : goal.floor >= this.floor) {
+    if (keys.up) keys.jump = false;
+    if (this.manual ? keys.left || keys.right || keys.jump : goal.floor >= this.floor) {
       this.mode = "air";
+      return;
+    }
+    if (this.manual && keys.down && !goingUp) {
+      this.y = Math.min(this.ground(this.floor), this.y + CLIMB * dt);
+      this.stride += CLIMB * dt;
+      if (this.y === this.ground(this.floor)) this.mode = "ground";
       return;
     }
     if (!goingUp) return;
@@ -259,7 +270,7 @@ export class Player {
     if (this.mode === "air")
       return this.vy < 40 ? FRAMES.rise : FRAMES.fall;
     if (Math.abs(this.vx) > 5) return FRAMES.run + (Math.floor(this.stride / 11) % 6);
-    if (this.landed > 0) return FRAMES.crouch;
+    if (this.landed > 0 || this.ducking) return FRAMES.crouch;
     const beat = this.clock % 3.6;
     if (this.party > 0) {
       const step = Math.floor(this.clock * 5);
