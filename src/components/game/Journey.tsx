@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BUTTON, PAGES, SECTIONS } from "@/components/game/content";
 import Floors from "@/components/game/Floors";
-import Reader from "@/components/game/Reader";
+import Phone from "@/components/game/Phone";
 import { goToSection, sectionAt } from "@/components/game/usePageScroll";
 import { profile } from "@/data/profile";
 
-// Keep in step with the class on Reader below.
+// Keep in step with the class on Phone below.
 const ROOMY = "(min-width: 900px) and (min-height: 500px)";
 const watchSize = (changed: () => void) => {
   const query = window.matchMedia(ROOMY);
@@ -20,7 +20,7 @@ export default function Journey() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [current, setCurrent] = useState(0);
-  /** Null on the server, where the readable version is sent. */
+  /** Null on the server, where the phone layout is sent. */
   const roomy = useSyncExternalStore<boolean | null>(watchSize, () => window.matchMedia(ROOMY).matches, () => null);
 
   useEffect(() => {
@@ -75,11 +75,9 @@ export default function Journey() {
       {roomy ? (
         <Floors main={main} onOpen={show} />
       ) : (
-        <Reader
+        <Phone
           main={main}
-          current={current}
           onOpen={show}
-          onGo={go}
           className={roomy === null ? "[@media(min-width:900px)_and_(min-height:500px)]:invisible" : ""}
         />
       )}
@@ -89,16 +87,16 @@ export default function Journey() {
         aria-labelledby="page-title"
         onClose={(e) => !e.currentTarget.open && setOpen(null)}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overscroll-contain border-4 border-primary bg-card p-0 text-primary backdrop:bg-base/70"
+        className={`overscroll-contain border-4 border-primary bg-card p-0 text-primary backdrop:bg-base/70 ${page?.sheet ? "mx-auto mb-0 mt-auto h-[84dvh] max-h-none w-full max-w-2xl" : "m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))]"}`}
       >
         {page && (
-          <div className="p-4 sm:p-8">
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <h2 id="page-title" className="font-pixel text-2xl">{page.title}</h2>
+          <>
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b-4 border-primary bg-card px-4 py-3 sm:px-8">
+              <h2 id="page-title" className="font-pixel text-xl leading-tight sm:text-2xl">{page.title}</h2>
               <button type="button" onClick={() => dialog.current?.close()} className={BUTTON}>Close</button>
             </div>
-            {page.content}
-          </div>
+            <div className="px-4 pb-6 pt-7 sm:px-8 sm:pb-8">{page.content}</div>
+          </>
         )}
       </dialog>
     </div>

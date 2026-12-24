@@ -37,8 +37,7 @@ src/
   components/game/     what React renders
     Journey.tsx        header, menu and popup; picks the laptop or phone layout
     Floors.tsx         laptop layout: seven full-screen floors
-    Reader.tsx         phone layout: the content as cards
-    Stage.tsx          phone layout: the strip with the character
+    Phone.tsx          phone layout: the same floors, one object at a time
     content.tsx        section list, object labels and what each object opens
     SceneCanvas.tsx    paints one floor
     SpotButton.tsx     the clickable label and frame around an object
@@ -82,6 +81,13 @@ There is one exception: when the visitor steers him onto another floor, the page
 Falling through a hole or climbing a ladder also changes the section. If the visitor's device asks for less motion, he stands still and ↑, ↓ and Space move between sections instead.
 
 **Layouts.** Windows at least 900 px wide and 500 px high get the laptop layout. Smaller ones get the phone layout. The size check is `ROOMY` in `Journey.tsx`.
+
+**Phones.** Floors are wider than the screen, so objects stay large, and the view follows him sideways. Swiping up or down changes the floor. The arrows or a sideways swipe move to the next object, and he walks there. "See all" slides up everything in the section. With the phone held sideways, the text sits beside him instead of above him.
+
+## Saved versions
+
+- **Branch `phone-options`:** the three phone layouts that were compared (A one by one, B menu, C sheet). To see them, run `git switch phone-options`, then `npm run dev`, and open http://localhost:3000/phone-options. Return with `git switch main`.
+- **Tag `savepoint-1`:** the first complete version.
 
 ## Publishing
 

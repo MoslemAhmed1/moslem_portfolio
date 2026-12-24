@@ -22,6 +22,18 @@ const LINK =
 export interface Page {
   title: string;
   content: ReactNode;
+  /** Slides up from the bottom instead of opening in the middle. */
+  sheet?: boolean;
+}
+
+/** The short version of an object, shown on phones while he stands beside it. */
+export interface Card {
+  title: string;
+  meta?: string;
+  text?: string;
+  tags?: string[];
+  /** Something to play, and the page that holds it. */
+  play?: { label: string; page: string };
 }
 
 export interface SectionInfo {
@@ -37,7 +49,7 @@ export interface SectionInfo {
   all?: { label: string; page: string };
 }
 
-export function Links({ title, repoUrl, demoUrl, big = false }: { title: string; repoUrl?: string; demoUrl?: string; big?: boolean }) {
+function Links({ title, repoUrl, demoUrl, big = false }: { title: string; repoUrl?: string; demoUrl?: string; big?: boolean }) {
   if (!repoUrl && !demoUrl) return null;
   const style = big ? BUTTON : LINK;
   return (
@@ -69,7 +81,7 @@ function Group({ name, children }: { name: string; children: ReactNode }) {
 }
 
 const Columns = ({ children }: { children: ReactNode }) => <div className="grid gap-8 md:grid-cols-2">{children}</div>;
-export const Points = ({ items }: { items: string[] }) => (
+const Points = ({ items }: { items: string[] }) => (
   <ul className="mt-4 list-disc space-y-2 pl-5">{items.map((p) => <li key={p}>{p}</li>)}</ul>
 );
 export const Tags = ({ items }: { items: string[] }) => (
@@ -138,6 +150,13 @@ const allProjects: Page = {
 export const ABOUT =
   "I like building things. When an idea comes to mind, I want to be able to make it real, whether that takes a backend service, ARM Assembly or a chip layout.";
 
+/** Which skill groups each workbench holds. */
+const BENCHES = {
+  "software-skills": ["languages", "backend", "frontend"],
+  "hardware-skills": ["hardware", "embedded"],
+  tools: ["tools"],
+};
+
 const DEMOS: Record<string, ReactNode> = { pathfinding: <PathfindingDemo />, gameboy: <PongDemo /> };
 
 export const PAGES: Record<string, Page> = {
@@ -179,14 +198,56 @@ export const PAGES: Record<string, Page> = {
       <ul>{experiences.map((e) => <Entry key={e.id} title={e.role} meta={`${e.organization} · ${e.period}`} summary={e.summary} repoUrl={e.repoUrl} />)}</ul>
     ),
   },
-  "software-skills": skillPage("Software skills", ["languages", "backend", "frontend"]),
-  "hardware-skills": skillPage("Hardware skills", ["hardware", "embedded"]),
-  tools: skillPage("Tools", ["tools"]),
+  "software-skills": skillPage("Software skills", BENCHES["software-skills"]),
+  "hardware-skills": skillPage("Hardware skills", BENCHES["hardware-skills"]),
+  tools: skillPage("Tools", BENCHES.tools),
   "all-skills": skillPage("All skills", skills.map((s) => s.id)),
   ...Object.fromEntries([...softwareProjects, ...hardwareProjects].map((p) => [p.id, projectPage(p, DEMOS[p.id])])),
   "all-projects": allProjects,
   "play-pong": { title: "Pong", content: DEMOS.gameboy },
   "play-maze": { title: "Pathfinding", content: DEMOS.pathfinding },
+};
+
+/** Everything in one section, for the "See all" button on phones. */
+const sheet = (title: string, pages: Page[]): Page => ({
+  title,
+  sheet: true,
+  content: (
+    <ul className="space-y-8">
+      {pages.map((p) => (
+        <li key={p.title} className="border-b-4 border-primary/20 pb-8 last:border-0 last:pb-0">
+          <h3 className="mb-6 text-xl font-bold leading-tight">{p.title}</h3>
+          {p.content}
+        </li>
+      ))}
+    </ul>
+  ),
+});
+Object.assign(PAGES, {
+  "sheet-about": sheet("About me", [PAGES.laptop, PAGES.wardrobe]),
+  "sheet-experience": sheet("Experience", experiences.map(jobPage)),
+  "sheet-skills": { ...PAGES["all-skills"], sheet: true },
+  "sheet-software": sheet("Software projects", softwareProjects.map((p) => projectPage(p))),
+  "sheet-hardware": sheet("Hardware projects", hardwareProjects.map((p) => projectPage(p))),
+});
+
+/** The first few skills of each group on a bench; the rest are under "More details". */
+const benchTags = (ids: string[]) =>
+  skills.filter((s) => ids.includes(s.id)).flatMap((s) => s.items.slice(0, ids.length === 1 ? 6 : ids.length === 2 ? 4 : 3));
+
+const PLAY: Record<string, Card["play"]> = {
+  gameboy: { label: "Play Pong", page: "play-pong" },
+  pathfinding: { label: "Try the maze", page: "play-maze" },
+};
+
+export const CARDS: Record<string, Card> = {
+  laptop: { title: "What drives me", text: ABOUT },
+  wardrobe: { title: education.degree, meta: `${education.organization} · ${education.period}`, text: education.summary },
+  "software-skills": { title: "Software", tags: benchTags(BENCHES["software-skills"]) },
+  "hardware-skills": { title: "Hardware", tags: benchTags(BENCHES["hardware-skills"]) },
+  tools: { title: "Tools", tags: benchTags(BENCHES.tools) },
+  ...Object.fromEntries(experiences.map((e) => [e.id, { title: e.role, meta: `${e.organization} · ${e.period}`, text: e.summary }])),
+  ...Object.fromEntries([...softwareProjects, ...hardwareProjects].map((p) => [p.id, { title: p.title, meta: p.period, text: p.summary, play: PLAY[p.id] }])),
 };
 
 export const SECTIONS: SectionInfo[] = [

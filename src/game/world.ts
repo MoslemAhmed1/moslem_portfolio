@@ -40,9 +40,11 @@ const viewAt = (width: number, height: number, scale: number): View => ({ W: Mat
 export const viewFor = (width: number, height: number) =>
   viewAt(width, height, Math.max(2, Math.min(Math.round(height / 240), Math.floor(width / 236))));
 
-/** The small strip on phones. Quarter steps are still whole device pixels on most of them. */
-export const stageFor = (width: number, height: number) =>
-  viewAt(width, height, Math.max(1, Math.floor(Math.min(width / 236, height / 120) * 4) / 4));
+/** On phones a floor is wider than the screen, so its objects keep their full size and are not crowded. */
+export const phoneViewFor = (width: number, height: number) => {
+  const scale = Math.max(2, Math.round(height / 240));
+  return viewAt(Math.max(480 * scale, width * 1.4), height, scale);
+};
 
 const box = (centre: number, w: number): Span => [centre - w / 2, centre + w / 2];
 
