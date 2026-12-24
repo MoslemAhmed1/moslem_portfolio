@@ -7,7 +7,8 @@ const VOLUME = 0.8;
 const listeners = new Set<() => void>();
 const buffers = new Map<SoundName, AudioBuffer>();
 const lastPlayed = new Map<SoundName | VoiceName, number>();
-/** Recordings that have arrived, by name. */
+const clips: [VoiceName, Promise<ArrayBuffer>][] = [];
+/** Recordings that are ready to play, by name. */
 const takes = new Map<VoiceName, AudioBuffer[]>();
 
 let ctx: AudioContext | null = null;
@@ -26,30 +27,36 @@ let on = typeof window !== "undefined" && remembered();
 
 const ready = () => on && ctx?.state === "running";
 
-/** A connection can fail or stall halfway, so each recording gets a time limit and a few tries. */
-async function loadTake(url: string, to: AudioContext, tries = 4): Promise<AudioBuffer> {
+/** Connections can stall for many seconds, so each recording gets plenty of time and several tries. */
+async function download(url: string, tries = 6): Promise<ArrayBuffer> {
   try {
-    const reply = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const reply = await fetch(url, { signal: AbortSignal.timeout(20000), priority: "low" });
     if (!reply.ok) throw new Error(`${reply.status} ${url}`);
-    return await to.decodeAudioData(await reply.arrayBuffer());
+    return await reply.arrayBuffer();
   } catch (error) {
     if (tries <= 1) throw error;
-    await new Promise((r) => setTimeout(r, 500));
-    return loadTake(url, to, tries - 1);
+    await new Promise((r) => setTimeout(r, 1000));
+    return download(url, tries - 1);
   }
 }
 
-/** Downloads his voice, once sound is on. Until a recording arrives, that sound is skipped. */
+/** Downloads his voice once. Runs shortly after the page has loaded, so it is ready before sound is turned on. */
+function fetchVoice() {
+  if (clips.length) return;
+  for (const name of Object.keys(VOICE) as VoiceName[])
+    for (let take = 1; take <= VOICE[name]; take++) clips.push([name, download(takeUrl(name, take))]);
+  // The site works without them.
+  clips.forEach(([, data]) => data.catch(() => {}));
+}
+
+/** Prepares the recordings for playing. Until one is ready, that sound is skipped. */
 function loadVoice(to: AudioContext) {
-  for (const name of Object.keys(VOICE) as VoiceName[]) {
-    const list: AudioBuffer[] = [];
-    takes.set(name, list);
-    for (let take = 1; take <= VOICE[name]; take++)
-      loadTake(takeUrl(name, take), to).then(
-        (b) => list.push(b),
-        () => {}, // the site works without it
-      );
-  }
+  fetchVoice();
+  for (const [name, data] of clips)
+    data
+      .then((bytes) => to.decodeAudioData(bytes))
+      .then((b) => takes.set(name, [...(takes.get(name) ?? []), b]))
+      .catch(() => {});
 }
 
 /** Must be called from a click, tap or key press. */
@@ -77,6 +84,10 @@ export function watchSound(changed: () => void) {
   if (!listeners.size) {
     GESTURES.forEach((g) => window.addEventListener(g, wake));
     document.addEventListener("visibilitychange", onHide);
+    // After everything that is needed to see the page.
+    const soon = () => setTimeout(fetchVoice, 1000);
+    if (document.readyState === "complete") soon();
+    else window.addEventListener("load", soon, { once: true });
   }
   listeners.add(changed);
   return () => {
