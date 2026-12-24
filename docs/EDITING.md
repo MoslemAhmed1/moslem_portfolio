@@ -133,6 +133,8 @@ With an even number of sections, the last ladder is on the right and covers a co
 
 His speed and jump are at the top of `src/game/player.ts` (`WALK`, `JUMP`, `CLIMB`). His drawings are in `public/assets/game/player.webp`: 20 drawings in a grid of 6 by 4, in the order listed in `FRAMES`.
 
+To make the site load faster with a lighter image of him, see [faster-loading](faster-loading/README.md).
+
 ## If something breaks
 
 - **The page is blank after adding or removing an object:** the `id` is missing or spelled differently in `world.ts` or `content.tsx`.

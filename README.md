@@ -23,3 +23,4 @@ Then open http://localhost:3000.
 
 - [How it works](docs/HOW-IT-WORKS.md): the stack, the folders and how the parts fit together
 - [Editing guide](docs/EDITING.md): how to change the content, and how to add or remove parts
+- [Faster loading](docs/faster-loading/README.md): lighter character images, and how to switch to them
