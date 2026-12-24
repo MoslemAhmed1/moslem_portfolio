@@ -164,7 +164,7 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
         visibility: "hidden",
         width: FRAME.w * scale,
         height: FRAME.h * scale,
-        backgroundImage: "url(/assets/game/player.webp)",
+        backgroundImage: `url(${process.env.NEXT_PUBLIC_BASE_PATH}/assets/game/player.webp)`,
         backgroundSize: `${FRAME.w * FRAME.cols * scale}px ${FRAME.h * FRAME.rows * scale}px`,
         transformOrigin: `${FRAME.anchorX * scale}px 0`,
       }}
