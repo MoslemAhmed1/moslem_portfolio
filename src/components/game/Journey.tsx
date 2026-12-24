@@ -40,7 +40,7 @@ export default function Journey() {
   const page = open ? PAGES[open] : null;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col bg-sunset">
       <header className={`${roomy ? "fixed inset-x-0 top-0" : "relative shrink-0"} z-40 flex h-14 items-center justify-between gap-3 border-b-4 border-primary bg-card px-4 text-primary sm:px-10`}>
         <span className="hidden font-pixel text-lg sm:block">{profile.name}</span>
         <nav aria-label="Sections">

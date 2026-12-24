@@ -47,6 +47,7 @@ src/
   game/                the drawing and movement, without React
     world.ts           sizes and positions of floors, holes and objects
     player.ts          movement: walking, jumping, falling, climbing
+    sprite.ts          address of the character image, fetched as soon as the page opens
     scenes.ts          art for the rooftop and the room
     depths.ts          art for the metro, workshop, servers, board and core
     pixels.ts          small drawing helpers
@@ -96,4 +97,4 @@ The site is on GitHub Pages. Every push to `main` publishes it again, in a coupl
 - **First time:** the repository must be public (on a free GitHub plan). Then open Settings > Pages, set Source to **GitHub Actions**, and run "Publish site" from the Actions page.
 - **Address:** it follows the repository's name. After renaming the repository, run "Publish site" again.
 - **`next.config.ts`** makes plain files in `out/` only when `PAGES_BASE_PATH` is set, which the workflow does. On your own computer nothing changes.
-- **Files in `public/`** need `process.env.NEXT_PUBLIC_BASE_PATH` in front of their address, as in `PlayerSprite.tsx`.
+- **Files in `public/`** need `process.env.NEXT_PUBLIC_BASE_PATH` in front of their address, as in `src/game/sprite.ts`.

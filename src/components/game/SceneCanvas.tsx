@@ -31,13 +31,18 @@ export default function SceneCanvas({ view, floor, scene }: SceneCanvasProps) {
     const { W, H } = view;
     a.width = b.width = W;
     a.height = b.height = H;
-    scene.draw(ca, W, H, floor);
+    let drawn = false;
+    const draw = () => {
+      if (drawn) return;
+      drawn = true;
+      scene.draw(ca, W, H, floor);
+      paint(STILL);
+    };
 
     const paint = (t: number) => {
       cb.clearRect(0, 0, W, H);
       scene.live(cb, W, H, floor, t);
     };
-    paint(STILL);
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
@@ -50,17 +55,21 @@ export default function SceneCanvas({ view, floor, scene }: SceneCanvasProps) {
         clearInterval(timer);
         timer = undefined;
       }
-      if (calm.matches) paint(STILL);
+      if (calm.matches && drawn) paint(STILL);
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      if (visible) draw();
       update();
     });
     observer.observe(b);
+    // The floor on screen comes first; the others follow a moment later, before anyone scrolls to them.
+    const later = setTimeout(draw, 200);
     document.addEventListener("visibilitychange", update);
     calm.addEventListener("change", update);
     return () => {
       clearInterval(timer);
+      clearTimeout(later);
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
       calm.removeEventListener("change", update);

@@ -95,7 +95,7 @@ export default function Floors({ main, onOpen }: FloorsProps) {
     <main
       ref={main}
       tabIndex={-1}
-      className="relative h-dvh overflow-y-auto overflow-x-hidden bg-base outline-none [@media(pointer:coarse)]:snap-y [@media(pointer:coarse)]:snap-mandatory"
+      className="relative h-dvh overflow-y-auto overflow-x-hidden outline-none [@media(pointer:coarse)]:snap-y [@media(pointer:coarse)]:snap-mandatory"
     >
       {SECTIONS.map((s, n) => {
         const floor = floors[n];

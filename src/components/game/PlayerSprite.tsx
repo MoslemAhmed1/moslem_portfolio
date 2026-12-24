@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { FRAME, Player, type Keys } from "@/game/player";
+import { PLAYER_IMAGE } from "@/game/sprite";
 import type { Floor, Spot, View } from "@/game/world";
 
 export interface Follow {
@@ -164,7 +165,7 @@ export default function PlayerSprite({ view, floors, follow, onFirstMove, onNear
         visibility: "hidden",
         width: FRAME.w * scale,
         height: FRAME.h * scale,
-        backgroundImage: `url(${process.env.NEXT_PUBLIC_BASE_PATH}/assets/game/player.webp)`,
+        backgroundImage: `url(${PLAYER_IMAGE})`,
         backgroundSize: `${FRAME.w * FRAME.cols * scale}px ${FRAME.h * FRAME.rows * scale}px`,
         transformOrigin: `${FRAME.anchorX * scale}px 0`,
       }}

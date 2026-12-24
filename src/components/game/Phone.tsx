@@ -174,7 +174,7 @@ export default function Phone({ main, className = "", onOpen }: PhoneProps) {
         touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null;
       }}
       onTouchEnd={onTouchEnd}
-      className={`relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overflow-x-hidden overscroll-contain bg-base outline-none ${className}`}
+      className={`relative min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overflow-x-hidden overscroll-contain outline-none ${className}`}
     >
       <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: tall * SECTIONS.length }}>
         <div ref={strip} className="relative" style={{ width: view ? view.W * view.scale : 0 }}>

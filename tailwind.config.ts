@@ -10,6 +10,11 @@ const config: Config = {
     extend: {
       keyframes: { nudge: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-6px)" } } },
       animation: { nudge: "nudge 1.4s ease-in-out infinite" },
+      // Stands in for the rooftop until its scene is drawn. Colours from drawRooftop.
+      backgroundImage: {
+        sunset:
+          "linear-gradient(#37355f 0%, #5b4678 16%, #94557f 30%, #d27272 44%, #f0986a 58%, #fac27c 72%, #7d567c 72%, #7d567c 80%, #cf8a62 80%, #cf8a62 86%, #94573f 86%)",
+      },
       colors: {
         base: "#2B2D42",
         surface: "#F5EBE0",
