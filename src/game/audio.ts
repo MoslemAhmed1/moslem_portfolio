@@ -26,17 +26,29 @@ let on = typeof window !== "undefined" && remembered();
 
 const ready = () => on && ctx?.state === "running";
 
+/** A connection can fail or stall halfway, so each recording gets a time limit and a few tries. */
+async function loadTake(url: string, to: AudioContext, tries = 4): Promise<AudioBuffer> {
+  try {
+    const reply = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!reply.ok) throw new Error(`${reply.status} ${url}`);
+    return await to.decodeAudioData(await reply.arrayBuffer());
+  } catch (error) {
+    if (tries <= 1) throw error;
+    await new Promise((r) => setTimeout(r, 500));
+    return loadTake(url, to, tries - 1);
+  }
+}
+
 /** Downloads his voice, once sound is on. Until a recording arrives, that sound is skipped. */
 function loadVoice(to: AudioContext) {
   for (const name of Object.keys(VOICE) as VoiceName[]) {
     const list: AudioBuffer[] = [];
     takes.set(name, list);
     for (let take = 1; take <= VOICE[name]; take++)
-      fetch(takeUrl(name, take))
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
-        .then((data) => to.decodeAudioData(data))
-        .then((b) => list.push(b))
-        .catch(() => {});
+      loadTake(takeUrl(name, take), to).then(
+        (b) => list.push(b),
+        () => {}, // the site works without it
+      );
   }
 }
 
